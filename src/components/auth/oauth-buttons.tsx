@@ -27,14 +27,26 @@ export function OAuthButtons({ callbackUrl = "/" }: { callbackUrl?: string }) {
           {err}
         </div>
       )}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <Button type="button" variant="secondary" disabled={busy !== null} onClick={() => launch("google")}>
+      <div className="grid grid-cols-2 gap-3">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy !== null}
+          onClick={() => launch("google")}
+          className="whitespace-nowrap"
+        >
           <GoogleLogo />
-          <span>{busy === "google" ? "Connecting..." : "Continue with Google"}</span>
+          <span>{busy === "google" ? "Connecting..." : "Google"}</span>
         </Button>
-        <Button type="button" variant="secondary" disabled={busy !== null} onClick={() => launch("github")}>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy !== null}
+          onClick={() => launch("github")}
+          className="whitespace-nowrap"
+        >
           <GitHubLogo />
-          <span>{busy === "github" ? "Connecting..." : "Continue with GitHub"}</span>
+          <span>{busy === "github" ? "Connecting..." : "GitHub"}</span>
         </Button>
       </div>
     </div>

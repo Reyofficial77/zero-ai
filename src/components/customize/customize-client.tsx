@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { ShellUser, SidebarThread } from "@/components/layout/sidebar";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
@@ -38,6 +38,15 @@ export function CustomizeClient({
   const [payload, setPayload] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!adding) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAdding(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [adding]);
 
   async function toggleItem(item: CustomItem) {
     const next = !item.enabled;
@@ -183,12 +192,19 @@ export function CustomizeClient({
         )}
 
         {adding && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-dimmed/85 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-custom-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-dimmed/85 p-4"
+          >
             <form
               onSubmit={createItem}
               className="w-full max-w-md space-y-4 rounded-card border border-line-elevated bg-elevated p-6 shadow-float"
             >
-              <h2 className="font-display text-2xl text-fg">Add MCP / Skill</h2>
+              <h2 id="add-custom-title" className="font-display text-2xl text-fg">
+                Add MCP / Skill
+              </h2>
               {err && <p className="text-xs text-danger">{err}</p>}
 
               <div className="grid grid-cols-2 gap-2">
@@ -207,15 +223,44 @@ export function CustomizeClient({
                 ))}
               </div>
 
-              <Input placeholder="Name (e.g. github-mcp or code-review)" value={name} onChange={(e) => setName(e.target.value)} required />
-              <Input placeholder="Short description" value={description} onChange={(e) => setDescription(e.target.value)} />
-              <textarea
-                rows={4}
-                value={payload}
-                onChange={(e) => setPayload(e.target.value)}
-                placeholder={kind === "mcp" ? '{"url": "https://mcp.example.com"}' : "# SKILL.md instructions..."}
-                className="w-full rounded-field border border-line bg-code p-3 font-mono text-xs text-fg placeholder:text-fg-placeholder focus:border-accent focus:outline-none"
-              />
+              <div className="space-y-1">
+                <label htmlFor="custom-name" className="block text-xs font-medium text-fg-2">
+                  Name
+                </label>
+                <Input
+                  id="custom-name"
+                  placeholder="e.g. github-mcp or code-review"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="custom-desc" className="block text-xs font-medium text-fg-2">
+                  Description
+                </label>
+                <Input
+                  id="custom-desc"
+                  placeholder="Short description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="custom-payload" className="block text-xs font-medium text-fg-2">
+                  {kind === "mcp" ? "MCP JSON Config" : "SKILL.md Instructions"}
+                </label>
+                <textarea
+                  id="custom-payload"
+                  rows={4}
+                  value={payload}
+                  onChange={(e) => setPayload(e.target.value)}
+                  placeholder={kind === "mcp" ? '{"url": "https://mcp.example.com"}' : "# SKILL.md instructions..."}
+                  className="w-full rounded-field border border-line bg-code p-3 font-mono text-xs text-fg placeholder:text-fg-placeholder focus:border-accent focus:outline-none"
+                />
+              </div>
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={() => setAdding(false)}>

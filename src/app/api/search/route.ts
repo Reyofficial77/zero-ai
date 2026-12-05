@@ -2,11 +2,16 @@ import { and, cosineDistance, desc, eq, ilike, isNotNull, or } from "drizzle-orm
 import { chatDb, messages, threads } from "@/db/chat";
 import { json, requireUser } from "@/lib/api";
 import { embed } from "@/lib/ai/gemini";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
+
+  const rl = await rateLimit(`search:${user.id}`, 30, 60);
+  if (!rl.ok) return json({ error: "Too many search requests" }, 429);
+
+  const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 200);
   if (!q) return json({ results: [] });
 
   const db = chatDb();

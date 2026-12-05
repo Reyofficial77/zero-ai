@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Mail } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button, Input } from "@/components/ui/primitives";
 
@@ -27,10 +28,14 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell
+      variant="recovery"
+      mobileTitle="Reset password"
+      mobileSubtitle="Enter your email for a recovery link"
+    >
       <div className="w-full max-w-[440px] rounded-card border border-line bg-card p-6 sm:p-8">
-        <div className="mb-6 space-y-1.5">
-          <h2 className="font-display text-[24px] leading-tight text-fg sm:text-[30px]">Reset password</h2>
+        <div className="mb-6 hidden space-y-1.5 lg:block">
+          <h2 className="font-display text-[30px] leading-tight text-fg">Reset password</h2>
           <p className="text-[13px] text-fg-muted">
             Enter your account email and we will send a single-use recovery link.
           </p>
@@ -54,16 +59,23 @@ export default function ForgotPasswordPage() {
             )}
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-[13px] font-medium text-fg">
-                Email
+                Email address
               </label>
-              <Input
-                id="email"
-                type="email"
-                required
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <div className="relative">
+                <Mail
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
+                />
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
             </div>
             <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Sending..." : "Send Reset Link"}

@@ -22,10 +22,12 @@ export async function GET() {
   });
 }
 
-const patchSchema = z.object({
-  preferredModel: z.string().optional(),
-  name: z.string().trim().min(2).max(60).optional(),
-});
+const patchSchema = z
+  .object({
+    preferredModel: z.string().optional(),
+    name: z.string().trim().min(2).max(60).optional(),
+  })
+  .strict();
 
 export async function PATCH(req: Request) {
   const { user, res } = await requireUser();

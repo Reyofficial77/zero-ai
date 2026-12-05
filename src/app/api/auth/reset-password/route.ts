@@ -4,16 +4,21 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { authDb, passwordResetTokens, sessions, users } from "@/db/auth";
 import { json } from "@/lib/api";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 const schema = z
   .object({
-    token: z.string().min(10),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    token: z.string().min(10).max(200),
+    password: z.string().min(8, "Password must be at least 8 characters").max(128),
     confirmPassword: z.string(),
   })
+  .strict()
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
 
 export async function POST(req: Request) {
+  const rl = await rateLimit(`reset:${clientIp(req)}`, 10, 3600);
+  if (!rl.ok) return json({ error: "Too many attempts. Try again later." }, 429);
+
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     const fields: Record<string, string> = {};

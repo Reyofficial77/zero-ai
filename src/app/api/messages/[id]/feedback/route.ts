@@ -1,16 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { chatDb, messages, threads } from "@/db/chat";
-import { json, requireUser } from "@/lib/api";
+import { json, parseUuid, requireUser } from "@/lib/api";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-const schema = z.object({ feedback: z.enum(["up", "down"]).nullable() });
+const schema = z.object({ feedback: z.enum(["up", "down"]).nullable() }).strict();
 
 export async function PATCH(req: Request, { params }: Ctx) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const { id } = await params;
+  const id = parseUuid((await params).id);
+  if (!id) return json({ error: "Invalid message id" }, 400);
+
   const body = schema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) return json({ error: "Invalid body" }, 400);
 

@@ -23,20 +23,42 @@ const bodySchema = z.object({
     .optional(),
 });
 
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const enc = new TextEncoder();
 const sse = (event: string, data: unknown) => enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
-async function attachmentParts(list: Attachment[]): Promise<Part[]> {
+function isAllowedAttachmentUrl(rawUrl: string, userId: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".public.blob.vercel-storage.com") &&
+      parsed.pathname.startsWith(`/uploads/${userId}/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function attachmentParts(list: Attachment[], userId: string): Promise<Part[]> {
   const parts: Part[] = [];
   for (const a of list) {
+    if (!isAllowedAttachmentUrl(a.url, userId)) continue;
     try {
-      const res = await fetch(a.url);
+      const res = await fetch(a.url, { redirect: "error" });
       if (!res.ok) continue;
+      const lenHeader = Number(res.headers.get("content-length") ?? "0");
+      if (lenHeader > MAX_ATTACHMENT_BYTES) continue;
+
+      const ab = await res.arrayBuffer();
+      if (ab.byteLength > MAX_ATTACHMENT_BYTES) continue;
+
       if (a.contentType.startsWith("image/") || a.contentType === "application/pdf") {
-        const buf = Buffer.from(await res.arrayBuffer());
-        parts.push({ inlineData: { mimeType: a.contentType, data: buf.toString("base64") } });
+        parts.push({
+          inlineData: { mimeType: a.contentType, data: Buffer.from(ab).toString("base64") },
+        });
       } else {
-        const text = (await res.text()).slice(0, 60_000);
+        const text = Buffer.from(ab).toString("utf-8").slice(0, 60_000);
         parts.push({ text: `File "${a.name}":\n\n${text}` });
       }
     } catch {
@@ -136,7 +158,7 @@ export async function POST(req: Request) {
     .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
   contents.push({
     role: "user",
-    parts: [...(await attachmentParts(prompAttachments)), { text: prompt || "(see attached file)" }],
+    parts: [...(await attachmentParts(prompAttachments, user.id)), { text: prompt || "(see attached file)" }],
   });
 
   const abort = new AbortController();

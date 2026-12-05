@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -57,6 +57,18 @@ export function Sidebar({ user, quota, initialThreads, mobileOpen = false, onMob
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [menuId, setMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!mobileOpen && !menuId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (menuId) setMenuId(null);
+        else if (mobileOpen) onMobileClose?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen, menuId, onMobileClose]);
 
   const visibleThreads = threads.filter((t) =>
     !filter.trim() ? true : t.title.toLowerCase().includes(filter.toLowerCase()),

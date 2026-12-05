@@ -510,6 +510,8 @@ export function CheckoutClient({
                         <img
                           src={invoice.paymentCode}
                           alt="NeoPay QRIS Payment Code"
+                          width={176}
+                          height={176}
                           className="h-44 w-44 object-contain"
                         />
                       </div>

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { authDb, users } from "@/db/auth";
 import { PLANS, type PlanId } from "@/lib/constants";
 import { nextUtcMidnight } from "@/lib/utils";
@@ -57,11 +57,8 @@ export function quotaOf(user: UserRow): QuotaView {
 
 export async function addTokenUsage(userId: string, tokens: number) {
   if (tokens <= 0) return;
-  const db = authDb();
-  const [row] = await db.select({ used: users.dailyTokensUsed }).from(users).where(eq(users.id, userId)).limit(1);
-  if (!row) return;
-  await db
+  await authDb()
     .update(users)
-    .set({ dailyTokensUsed: row.used + tokens, updatedAt: new Date() })
+    .set({ dailyTokensUsed: sql`${users.dailyTokensUsed} + ${tokens}`, updatedAt: new Date() })
     .where(eq(users.id, userId));
 }

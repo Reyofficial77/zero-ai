@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { chatDb, messages, threads } from "@/db/chat";
-import { json, requireUser } from "@/lib/api";
+import { json, parseUuid, requireUser } from "@/lib/api";
 import { canUseModel } from "@/lib/constants";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -9,7 +9,9 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function GET(_: Request, { params }: Ctx) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const { id } = await params;
+  const id = parseUuid((await params).id);
+  if (!id) return json({ error: "Invalid thread id" }, 400);
+
   const db = chatDb();
   const [thread] = await db.select().from(threads).where(and(eq(threads.id, id), eq(threads.userId, user.id))).limit(1);
   if (!thread) return json({ error: "Not found" }, 404);
@@ -29,16 +31,20 @@ export async function GET(_: Request, { params }: Ctx) {
   return json({ thread, messages: rows });
 }
 
-const patchSchema = z.object({
-  title: z.string().trim().min(1).max(80).optional(),
-  isPinned: z.boolean().optional(),
-  activeModel: z.string().optional(),
-});
+const patchSchema = z
+  .object({
+    title: z.string().trim().min(1).max(80).optional(),
+    isPinned: z.boolean().optional(),
+    activeModel: z.string().optional(),
+  })
+  .strict();
 
 export async function PATCH(req: Request, { params }: Ctx) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const { id } = await params;
+  const id = parseUuid((await params).id);
+  if (!id) return json({ error: "Invalid thread id" }, 400);
+
   const body = patchSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) return json({ error: "Invalid body" }, 400);
   if (body.data.activeModel && !canUseModel(user.plan, body.data.activeModel)) {
@@ -56,7 +62,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
 export async function DELETE(_: Request, { params }: Ctx) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const { id } = await params;
+  const id = parseUuid((await params).id);
+  if (!id) return json({ error: "Invalid thread id" }, 400);
+
   const rows = await chatDb().delete(threads).where(and(eq(threads.id, id), eq(threads.userId, user.id))).returning({ id: threads.id });
   if (rows.length === 0) return json({ error: "Not found" }, 404);
   return json({ ok: true });

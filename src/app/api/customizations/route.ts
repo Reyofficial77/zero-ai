@@ -14,13 +14,15 @@ export async function GET() {
   return json({ items: rows });
 }
 
-const createSchema = z.object({
-  kind: z.enum(["mcp", "skill"]),
-  name: z.string().trim().min(2).max(60),
-  description: z.string().trim().max(240).optional(),
-  config: z.record(z.unknown()).optional(),
-  content: z.string().max(12000).optional(),
-});
+const createSchema = z
+  .object({
+    kind: z.enum(["mcp", "skill"]),
+    name: z.string().trim().min(2).max(60),
+    description: z.string().trim().max(240).optional(),
+    config: z.record(z.unknown()).optional(),
+    content: z.string().max(12000).optional(),
+  })
+  .strict();
 
 export async function POST(req: Request) {
   const { user, res } = await requireUser();
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
   return json({ item }, 201);
 }
 
-const patchSchema = z.object({ id: z.string().uuid(), enabled: z.boolean() });
+const patchSchema = z.object({ id: z.string().uuid(), enabled: z.boolean() }).strict();
 
 export async function PATCH(req: Request) {
   const { user, res } = await requireUser();
@@ -61,8 +63,11 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   const { user, res } = await requireUser();
   if (res) return res;
-  const id = new URL(req.url).searchParams.get("id");
-  if (!id) return json({ error: "Missing id" }, 400);
-  await authDb().delete(customizations).where(and(eq(customizations.id, id), eq(customizations.userId, user.id)));
+  const rawId = new URL(req.url).searchParams.get("id");
+  const parsedId = z.string().uuid().safeParse(rawId);
+  if (!parsedId.success) return json({ error: "Invalid customization id" }, 400);
+  await authDb()
+    .delete(customizations)
+    .where(and(eq(customizations.id, parsedId.data), eq(customizations.userId, user.id)));
   return json({ ok: true });
 }

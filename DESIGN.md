@@ -101,7 +101,7 @@ Spesifikasi sistem desain resmi untuk aplikasi web dan mobile **Zero AI** (Zero 
 | Tablet | `768px - 1023px` | Collapsible sidebar drawer, auth card terpusat (`max-width: 460px`), thread chat terpusat (`max-width: 720px`) |
 | Desktop | `>= 1024px` (acuan `1920x1080`) | Auth split-screen (`840px` Brand Showcase + `1080px` Form Panel); Chat fixed Sidebar (`231px`) + Main Content (`max-width: 820px` centered thread) |
 
-### 5.2 Daftar 19 Screen Referensi (Page 1 `UI Design`)
+### 5.2 Daftar 21 Screen Referensi (Page 1 `UI Design`)
 
 1. **Desktop - Login (`1920x1080`):** Split 2 kolom (Brand Showcase kiri `#242424` + Login Card kanan `#2B2B2B` dengan OAuth Google resmi 4-warna & GitHub, Email, Password, Remember Me, CTA `Sign In`).
 2. **Desktop - Sign Up (`1920x1080`):** Split 2 kolom seragam dengan Sign Up Card (Full Name, Email, Password, OAuth Google resmi 4-warna & GitHub, CTA `Create Account`).
@@ -121,7 +121,9 @@ Spesifikasi sistem desain resmi untuk aplikasi web dan mobile **Zero AI** (Zero 
 16. **Mobile - Chat (Credits Exhausted, `390x844`):** Subjudul header `0 / 150 Credits · Resets in 11h 42m` (`#F59E0B`), banner peringatan `Daily limit reached` dengan CTA `Upgrade Plan ->`, serta composer bawah terkunci (`opacity: 0.45`).
 17. **Desktop - Customize (MCP & Skills, `1920x1080`):** Sidebar dengan item `Customize` aktif + tab filter (`MCP Servers`, `Skills`, `JSON Config`), daftar kartu MCP Server (`Connected` / `Disconnected` toggle), grid kartu `AI Skills (SKILL.md)`, dan CTA `+ Add MCP / Skill`.
 18. **Desktop - Workspace (Project Folder, `1920x1080`):** Sidebar dengan item `Workspace` (`App`) aktif + Top Workspace Bar (`Desktop / Mobile App`, path `~/projects/zero-ai`, `Change Folder`) + panel `PROJECT FOLDER` (file tree + notice `App-Only Feature`) + area edit AI dengan code diff berwarna, tombol `Apply Changes` & `View Diff`, serta composer terikat folder.
-19. **Desktop - Checkout (NeoPay, `1920x1080`):** Halaman checkout `/pricing/checkout` bertema gelap untuk upgrade paket `Pro` / `Pro Max` via **NeoPay (SanPay)** (`Virtual Account`, `QRIS`, `Retail`) lengkap dengan ringkasan nominal IDR + biaya admin, kode pembayaran (`payment_code`) dengan tombol `Copy Code`, `Mitra Reference` & `SanPay Reference`, badge status `UNPAID`/`PAID`, tombol `Check Payment Status`, serta notifikasi aktivasi otomatis via webhook.
+19. **Desktop - Checkout (NeoPay VA, `1920x1080`):** Halaman checkout self-hosted `/pricing/checkout` bertema gelap untuk upgrade paket `Pro` / `Pro Max` via **NeoPay** (`Virtual Account` BCA/Mandiri & `QRIS`), dilengkapi badge `DB Verified Price`, input wajib `Nama Lengkap`, ringkasan nominal IDR dari database (`subscription_plans`), kode pembayaran (`payment_code`) dengan tombol `Copy Code`, `Mitra Reference` & `SanPay Reference`, badge status `UNPAID`/`PAID`, tombol `Check Payment Status`, serta notifikasi aktivasi otomatis via webhook.
+20. **Desktop - Checkout (NeoPay QRIS, `1920x1080`):** Variasi state metode pembayaran `QRIS` pada `/pricing/checkout` dengan panel kode QR scan `SCAN QRIS CODE TO PAY`, tombol `Copy QRIS Payload`, input `Nama Lengkap`, serta harga terverifikasi database.
+21. **Mobile - Checkout (NeoPay, `390x1131`):** Versi mobile responsif `/pricing/checkout` dengan top bar `<- Back` / `Checkout` / badge `NeoPay`, kartu form `Nama Lengkap` + toggle `QRIS` & `Virtual Account` bertarget sentuh `>= 44px`, serta kartu instruksi pembayaran dan verifikasi status.
 
 ---
 

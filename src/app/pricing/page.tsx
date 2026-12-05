@@ -3,6 +3,7 @@ import { ArrowLeft, Check, X } from "lucide-react";
 import { BrandLogo } from "@/components/ui/icons";
 import { getUserId } from "@/lib/auth";
 import { PLAN_ORDER, PLANS, formatIdr } from "@/lib/constants";
+import { getAllPlansFromDb } from "@/lib/plans-db";
 import { loadUser } from "@/lib/quota";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +11,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
   const uid = await getUserId();
-  const user = uid ? await loadUser(uid) : null;
+  const [user, plans] = await Promise.all([
+    uid ? loadUser(uid) : Promise.resolve(null),
+    getAllPlansFromDb().catch(() => PLANS),
+  ]);
   const activePlan = user?.plan ?? "free";
-  const current = PLANS[activePlan];
+  const current = plans[activePlan];
 
   return (
     <div className="min-h-dvh bg-app text-fg">
@@ -48,7 +52,7 @@ export default async function PricingPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {PLAN_ORDER.map((id) => {
-            const p = PLANS[id];
+            const p = plans[id];
             const isCurrent = activePlan === id;
             const isPro = id === "pro";
 
@@ -149,7 +153,7 @@ export default async function PricingPage() {
         </div>
 
         <p className="text-center text-xs text-fg-placeholder">
-          USD conversion based on Rp15.000/USD ($0 / $7 / $20). Checkout powered by NeoPay (QRIS, Virtual Account &amp; Retail). Credits reset at 00:00 UTC.
+          USD conversion based on Rp15.000/USD ($0 / $7 / $20). Checkout powered by NeoPay (QRIS &amp; Virtual Account). Credits reset at 00:00 UTC.
         </p>
       </main>
     </div>

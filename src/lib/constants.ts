@@ -25,6 +25,10 @@ export const MAX_OUTPUT_TOKENS = 8192;
 export const EMBEDDING_DIMENSIONS = 768;
 export const EMBEDDING_MODEL = "gemini-embedding-001";
 export const NEOPAY_BASE_URL = "https://neopay.id/openapi.php";
+export const NEOPAY_ADMIN_FEES = {
+  qris: 0,
+  va: 1500,
+} as const;
 export const IDR_PER_USD = 15000;
 
 export type PlanDef = {

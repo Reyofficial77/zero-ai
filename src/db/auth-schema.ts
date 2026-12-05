@@ -90,6 +90,7 @@ export const paymentInvoices = pgTable(
     paymentCode: text("payment_code"),
     status: text("status", { enum: ["UNPAID", "PAID", "EXPIRED"] }).notNull().default("UNPAID"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("invoices_user_idx").on(t.userId, t.createdAt)],

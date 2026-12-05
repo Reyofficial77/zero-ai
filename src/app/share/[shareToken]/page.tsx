@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { MarkdownBody } from "@/components/chat/markdown-body";
 import { BrandLogo } from "@/components/ui/icons";
 import { chatDb, messages, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { getModel } from "@/lib/constants";
 
 export default async function SharedThreadPage({ params }: { params: Promise<{ shareToken: string }> }) {
   const { shareToken } = await params;
+  await ensureChatSchema();
   const db = chatDb();
 
   const [thread] = await db.select().from(threads).where(eq(threads.shareToken, shareToken)).limit(1);

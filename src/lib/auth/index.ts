@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { authDb, oauthAccounts, users } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 import { defaultModelId } from "@/lib/constants";
 import { authConfig } from "./config";
 
@@ -25,12 +26,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
     Google,
-    GitHub,
+    GitHub({ issuer: "https://github.com/login/oauth" }),
     Credentials({
       credentials: { email: {}, password: {}, remember: {} },
       async authorize(raw) {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
+        await ensureAuthSchema();
         const { email, password } = parsed.data;
         const [user] = await authDb().select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
         if (!user?.passwordHash) return null;
@@ -52,6 +54,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user, account }) {
       if (!account || account.type === "credentials") return true;
       if (!user.email) return false;
+      await ensureAuthSchema();
       const db = authDb();
       const email = user.email.toLowerCase();
       const provider = account.provider === "github" ? "github" : "google";

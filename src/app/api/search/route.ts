@@ -1,5 +1,6 @@
 import { and, cosineDistance, desc, eq, ilike, isNotNull, or } from "drizzle-orm";
 import { chatDb, messages, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, requireUser } from "@/lib/api";
 import { embed } from "@/lib/ai/gemini";
 import { rateLimit } from "@/lib/rate-limit";
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 200);
   if (!q) return json({ results: [] });
 
+  await ensureChatSchema();
   const db = chatDb();
   const keywordRows = await db
     .select({

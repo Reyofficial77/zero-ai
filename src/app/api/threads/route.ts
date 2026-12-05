@@ -1,12 +1,14 @@
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { chatDb, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, requireUser } from "@/lib/api";
 import { canUseModel, getModel } from "@/lib/constants";
 
 export async function GET() {
   const { user, res } = await requireUser();
   if (res) return res;
+  await ensureChatSchema();
   const rows = await chatDb()
     .select({
       id: threads.id,
@@ -31,6 +33,7 @@ const createSchema = z.object({
 export async function POST(req: Request) {
   const { user, res } = await requireUser();
   if (res) return res;
+  await ensureChatSchema();
   const body = createSchema.safeParse(await req.json().catch(() => ({})));
   const wanted = body.success ? body.data.model : undefined;
   const model = wanted && canUseModel(user.plan, wanted) ? wanted : getModel(user.preferredModel).id;

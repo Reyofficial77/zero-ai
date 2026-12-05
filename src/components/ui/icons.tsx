@@ -1,18 +1,14 @@
 export function BrandLogo({ className = "h-10 w-10 text-fg" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
-      <rect
-        x="10"
-        y="10"
-        width="20"
-        height="20"
-        rx="2"
-        transform="rotate(45 20 20)"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
-      <path d="M20 7L29 16M29 24L20 33" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/logo.png"
+      alt=""
+      width={40}
+      height={34}
+      aria-hidden="true"
+      className={`shrink-0 object-contain ${className}`}
+    />
   );
 }
 

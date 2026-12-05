@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { authDb, subscriptionPlans } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 import { PLAN_ORDER, PLANS, type PlanId } from "@/lib/constants";
 
 export type DbPlan = {
@@ -19,6 +20,7 @@ let seeded = false;
 /** Seed baris awal tabel subscription_plans secara idempoten bila belum terisi. */
 async function ensurePlansSeeded() {
   if (seeded) return;
+  await ensureAuthSchema();
   const db = authDb();
   const existing = await db.select({ id: subscriptionPlans.id }).from(subscriptionPlans);
   const have = new Set(existing.map((r) => r.id));

@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { authDb, users } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 import { PLANS, type PlanId } from "@/lib/constants";
 import { nextUtcMidnight } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export type QuotaView = {
 
 /** Memuat user, menurunkan paket kedaluwarsa, dan me-reset kuota harian bila sudah lewat 00:00 UTC. */
 export async function loadUser(userId: string): Promise<UserRow | null> {
+  await ensureAuthSchema();
   const db = authDb();
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!row) return null;

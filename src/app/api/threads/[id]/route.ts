@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { chatDb, messages, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, parseUuid, requireUser } from "@/lib/api";
 import { canUseModel } from "@/lib/constants";
 
@@ -12,6 +13,7 @@ export async function GET(_: Request, { params }: Ctx) {
   const id = parseUuid((await params).id);
   if (!id) return json({ error: "Invalid thread id" }, 400);
 
+  await ensureChatSchema();
   const db = chatDb();
   const [thread] = await db.select().from(threads).where(and(eq(threads.id, id), eq(threads.userId, user.id))).limit(1);
   if (!thread) return json({ error: "Not found" }, 404);
@@ -50,6 +52,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (body.data.activeModel && !canUseModel(user.plan, body.data.activeModel)) {
     return json({ error: "This model requires the Pro plan" }, 403);
   }
+  await ensureChatSchema();
   const [row] = await chatDb()
     .update(threads)
     .set({ ...body.data })
@@ -65,6 +68,7 @@ export async function DELETE(_: Request, { params }: Ctx) {
   const id = parseUuid((await params).id);
   if (!id) return json({ error: "Invalid thread id" }, 400);
 
+  await ensureChatSchema();
   const rows = await chatDb().delete(threads).where(and(eq(threads.id, id), eq(threads.userId, user.id))).returning({ id: threads.id });
   if (rows.length === 0) return json({ error: "Not found" }, 404);
   return json({ ok: true });

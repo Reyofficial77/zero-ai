@@ -1,8 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { authDb, rateLimits } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 
 /** Sliding-window (fixed bucket) limiter berbasis tabel `rate_limits` di DB Akun. */
 export async function rateLimit(key: string, limit: number, windowSec: number) {
+  await ensureAuthSchema();
   const db = authDb();
   const now = new Date();
   const [row] = await db.select().from(rateLimits).where(eq(rateLimits.key, key)).limit(1);

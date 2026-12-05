@@ -3,6 +3,7 @@ import type { Content, Part } from "@google/genai";
 import { z } from "zod";
 import { authDb, customizations } from "@/db/auth";
 import { chatDb, messages, threads, type Attachment } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, requireUser } from "@/lib/api";
 import { embed, gemini, generateTitle } from "@/lib/ai/gemini";
 import { FALLBACK_MODEL, MAX_OUTPUT_TOKENS, canUseModel, getModel } from "@/lib/constants";
@@ -94,6 +95,7 @@ export async function POST(req: Request) {
     return json({ error: `${model.name} requires the Pro plan`, code: "plan" }, 403);
   }
 
+  await ensureChatSchema();
   const cdb = chatDb();
   const [thread] = await cdb
     .select()

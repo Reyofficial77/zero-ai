@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { chatDb, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, parseUuid, requireUser } from "@/lib/api";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -11,6 +12,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const id = parseUuid((await params).id);
   if (!id) return json({ error: "Invalid thread id" }, 400);
 
+  await ensureChatSchema();
   const db = chatDb();
   const [t] = await db.select().from(threads).where(and(eq(threads.id, id), eq(threads.userId, user.id))).limit(1);
   if (!t) return json({ error: "Not found" }, 404);
@@ -25,6 +27,7 @@ export async function DELETE(_: Request, { params }: Ctx) {
   const id = parseUuid((await params).id);
   if (!id) return json({ error: "Invalid thread id" }, 400);
 
+  await ensureChatSchema();
   const rows = await chatDb()
     .update(threads)
     .set({ shareToken: null })

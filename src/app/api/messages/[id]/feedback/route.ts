@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { chatDb, messages, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { json, parseUuid, requireUser } from "@/lib/api";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -16,6 +17,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const body = schema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) return json({ error: "Invalid body" }, 400);
 
+  await ensureChatSchema();
   const db = chatDb();
   const [row] = await db
     .select({ id: messages.id, feedback: messages.feedback })

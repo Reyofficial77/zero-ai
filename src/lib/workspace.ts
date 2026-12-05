@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { chatDb, threads } from "@/db/chat";
+import { ensureChatSchema } from "@/db/ensure-schema";
 import { getUserId } from "@/lib/auth";
 import { loadUser, quotaOf } from "@/lib/quota";
 import type { ShellUser, SidebarThread } from "@/components/layout/sidebar";
@@ -15,6 +16,7 @@ export async function getShellContext(): Promise<{
   const user = await loadUser(uid);
   if (!user) redirect("/login");
 
+  await ensureChatSchema();
   const list = await chatDb()
     .select({
       id: threads.id,

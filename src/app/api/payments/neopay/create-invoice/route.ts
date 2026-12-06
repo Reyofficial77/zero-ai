@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { authDb, paymentInvoices } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 import { json, requireUser } from "@/lib/api";
 import {
   PAYMENT_TIMEOUT_MS,
@@ -35,6 +36,8 @@ const schema = z
 
 type CreateResult = { status: number; body: { invoice?: SerializedInvoice; reused?: boolean; error?: string } };
 
+export const runtime = "nodejs";
+
 /** Mencegah race condition / request ganda secara bersamaan dari satu user+metode. */
 const inFlightCreates = new Map<string, Promise<CreateResult>>();
 
@@ -57,6 +60,7 @@ export async function POST(req: Request) {
   }
 
   const task = (async (): Promise<CreateResult> => {
+    await ensureAuthSchema();
     const db = authDb();
 
     // Cek invoice UNPAID terbaru untuk paket ini; kedaluwarsakan yang lewat 25 menit.

@@ -12,10 +12,45 @@ export type NeoPayInvoice = {
   status: "UNPAID" | "PAID";
 };
 
-function headers() {
-  const key = process.env.NEOPAY_API_KEY;
+function getApiKey(): string {
+  const raw = process.env.NEOPAY_API_KEY ?? "";
+  const key = raw.trim().replace(/^["']|["']$/g, "");
   if (!key) throw new Error("NEOPAY_API_KEY is not set");
-  return { "Content-Type": "application/json", "X-API-KEY": key };
+  return key;
+}
+
+function headers() {
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "User-Agent": "ZeroAI/1.0 (+https://zero-ai-official.vercel.app)",
+    "X-API-KEY": getApiKey(),
+  };
+}
+
+function parseJsonSafe<T>(raw: string): T | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as T;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isCloudflareChallenge(res: Response, raw: string): boolean {
+  if (res.headers.get("cf-mitigated")) return true;
+  const server = res.headers.get("server")?.toLowerCase() ?? "";
+  if (!server.includes("cloudflare")) return false;
+  const body = raw.toLowerCase();
+  return (
+    body.includes("cloudflare") ||
+    body.includes("attention required") ||
+    body.includes("just a moment") ||
+    body.includes("access denied")
+  );
 }
 
 export async function createInvoice(input: {
@@ -32,11 +67,37 @@ export async function createInvoice(input: {
     body: JSON.stringify(input),
     cache: "no-store",
   });
-  const json = (await res.json().catch(() => null)) as
-    | { status: string; message?: string; data?: NeoPayInvoice }
-    | null;
+  const rawText = await res.text();
+  const json = parseJsonSafe<{
+    status?: string;
+    message?: string;
+    error?: string;
+    data?: NeoPayInvoice;
+  }>(rawText);
+
   if (!res.ok || json?.status !== "success" || !json.data) {
-    throw new Error(json?.message ?? `NeoPay create_invoice failed (${res.status})`);
+    console.error("[neopay:create_invoice]", {
+      status: res.status,
+      contentType: res.headers.get("content-type"),
+      server: res.headers.get("server"),
+      cfRay: res.headers.get("cf-ray"),
+      cfMitigated: res.headers.get("cf-mitigated"),
+      bodySnippet: rawText.slice(0, 300),
+    });
+
+    const remoteMessage = json?.message || json?.error;
+    if (remoteMessage) throw new Error(remoteMessage);
+    if (res.status === 403 && isCloudflareChallenge(res, rawText)) {
+      throw new Error(
+        "NeoPay menolak permintaan server (HTTP 403 / Cloudflare WAF). Cek IP whitelist / Cloudflare API di dashboard atau support NeoPay.",
+      );
+    }
+    if (res.status === 403) {
+      throw new Error(
+        "NeoPay menolak permintaan (HTTP 403). Periksa NEOPAY_API_KEY dan izin akses API di dashboard NeoPay.",
+      );
+    }
+    throw new Error(`NeoPay create_invoice failed (${res.status})`);
   }
   return json.data;
 }
@@ -45,9 +106,17 @@ export async function createInvoice(input: {
 export async function checkStatus(mitraReference: string): Promise<"PAID" | "UNPAID" | "EXPIRED"> {
   const url = `${NEOPAY_BASE_URL}?action=check_status&reference=${encodeURIComponent(mitraReference)}`;
   const res = await fetch(url, { headers: headers(), cache: "no-store" });
-  const json = (await res.json().catch(() => null)) as
-    | { status?: string; data?: { status?: string } }
-    | null;
+  const rawText = await res.text();
+  const json = parseJsonSafe<{ status?: string; data?: { status?: string } }>(rawText);
+  if (!res.ok) {
+    console.error("[neopay:check_status]", {
+      status: res.status,
+      server: res.headers.get("server"),
+      cfRay: res.headers.get("cf-ray"),
+      bodySnippet: rawText.slice(0, 200),
+    });
+    return "UNPAID";
+  }
   const raw = (json?.data?.status ?? json?.status ?? "").toString().toUpperCase();
   if (raw === "PAID") return "PAID";
   if (raw === "EXPIRED") return "EXPIRED";

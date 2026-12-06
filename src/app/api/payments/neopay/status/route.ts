@@ -1,9 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { authDb, paymentInvoices } from "@/db/auth";
+import { ensureAuthSchema } from "@/db/ensure-schema";
 import { json, requireUser } from "@/lib/api";
 import { expireInvoiceIfPastDue, markInvoicePaid, serializeInvoice } from "@/lib/billing";
 import { checkStatus } from "@/lib/neopay";
 import { rateLimit } from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const { user, res } = await requireUser();
@@ -17,6 +20,7 @@ export async function GET(req: Request) {
   const ref = new URL(req.url).searchParams.get("reference");
   if (!ref) return json({ error: "Missing reference" }, 400);
 
+  await ensureAuthSchema();
   const db = authDb();
   const [inv] = await db
     .select()
